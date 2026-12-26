@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS accounts(id text primary key,email text unique not null,pass text,name text,role text default 'user',verified boolean default false, code text, expires timestamptz);
+CREATE TABLE IF NOT EXISTS sessions(token text primary key, actor text, expires timestamptz);
+CREATE TABLE IF NOT EXISTS listings(id text primary key, owner_id text references accounts, status text, info jsonb, updated date default current_date);
+CREATE INDEX IF NOT EXISTS catalog ON listings(status,(info->>'city'),(info->>'deal'));
+CREATE TABLE IF NOT EXISTS projects(id text primary key,info jsonb);
+CREATE TABLE IF NOT EXISTS records(id text primary key, actor text, target text, kind text, body jsonb, state text default 'Submitted', created timestamptz default now());
+CREATE INDEX IF NOT EXISTS history ON records(actor,kind,created);
+CREATE INDEX IF NOT EXISTS leads ON records(target,kind);
+CREATE UNIQUE INDEX IF NOT EXISTS saved ON records(actor,target) WHERE kind='Save';
+CREATE TABLE IF NOT EXISTS pending(id text primary key,actor text,action jsonb,expires timestamptz);
+CREATE TABLE IF NOT EXISTS media(id text primary key,actor text,kind text,mime text,bytes bytea);
+CREATE TABLE IF NOT EXISTS knowledge(title text primary key,answer text);
+CREATE TABLE IF NOT EXISTS observations(listing text references listings,kind text,price numeric, observed date default current_date, evidence text);

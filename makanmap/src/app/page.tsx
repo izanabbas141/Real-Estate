@@ -1,0 +1,23 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Hero } from "@/components/hero";
+import { Discover, LeadCard, Signature } from "@/components/home";
+import { ListingCard } from "@/components/listing-card";
+import { SetContext } from "@/components/ui";
+import { CITIES } from "@/lib/filters";
+import { pkr } from "@/lib/units";
+import { cityCounts, searchListings, signature } from "@/server/services/listings";
+import { searchProjects } from "@/server/services/projects";
+export const dynamic = "force-dynamic";
+const IMG = ["hero-villa", "villa-sand", "hero-tower", "villa-grey", "villa-white", "villa-brick", "tower-sand"], SPAN = ["lg:col-span-7 lg:row-span-2", "lg:col-span-5", "lg:col-span-5", "lg:col-span-3", "lg:col-span-3", "lg:col-span-3", "lg:col-span-3"];
+export default async function Home() {
+  const [latest, sig, counts, projects] = await Promise.all([searchListings({ listing_type: "sale", category: "residential", page_size: 4 }), signature(), cityCounts(), searchProjects({})]);
+  const [lead, ...rest] = latest.items, n = (c: string) => counts.find((x) => x.city === c)?.n ?? 0;
+  return <><SetContext ctx={{ page: "home", path: "/" }} /><Hero />
+    {lead && <section className="wrap py-24 sm:py-32" aria-labelledby="col"><p className="text-xs font-semibold uppercase tracking-[.2em] text-emerald">01 / Curated collection</p><div className="mt-3 flex flex-wrap items-end justify-between gap-4"><h2 id="col" className="h-section">Exceptional <em>Properties.</em></h2><Link href="/buy" className="link font-semibold">See all homes for sale</Link></div>
+      <div className="mt-12 grid gap-10 lg:grid-cols-[1.7fr_1fr]"><LeadCard c={lead} /><div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">{rest.map((c) => <ListingCard key={c.id} c={c} compact />)}</div></div></section>}
+    <section className="wrap pb-24 sm:pb-32" id="cities" aria-labelledby="cit"><h2 id="cit" className="h-section">Find Your <em>Place.</em></h2><div className="mt-10 grid gap-3 sm:grid-cols-2 lg:auto-rows-[17rem] lg:grid-cols-12">{CITIES.map((c, i) => <Link key={c} href={`/buy?city=${c}`} className={`group relative min-h-56 overflow-hidden bg-obsidian text-white ${SPAN[i]} ${i === 0 ? "sm:col-span-2" : ""}`}><Image src={`/images/${IMG[i]}.jpg`} alt="" fill sizes={i ? "(min-width:1024px) 40vw, 100vw" : "(min-width:1024px) 60vw, 100vw"} className="object-cover opacity-80 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-65" /><div className="absolute inset-0 bg-gradient-to-t from-obsidian/85 to-transparent" /><div className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-3"><span className={`font-serif leading-none ${i ? "text-4xl" : "text-6xl"}`}>{c}</span><span className="num pb-1 text-sm">{n(c)} {n(c) === 1 ? "listing" : "listings"}</span></div></Link>)}</div><p className="mt-3 text-sm text-muted">Images are illustrative renders, not photographs of these cities.</p></section>
+    {sig.length > 0 && <Signature items={sig} />}
+    <Discover />
+    {projects.length > 0 && <section className="border-t border-line bg-white py-24 sm:py-32" aria-labelledby="dev"><div className="wrap"><h2 id="dev" className="h-section">New <em>developments.</em></h2><div className="mt-14 space-y-20">{projects.slice(0, 3).map((p, i) => <article key={p.id} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"><Link href={`/projects/${p.id}`} className={`relative block aspect-[4/3] overflow-hidden ${i % 2 ? "lg:order-2" : ""}`}>{p.image && <Image src={p.image} alt={`Illustrative render for ${p.name}`} fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />}<span className="absolute bottom-2 right-2 bg-obsidian/75 px-2 py-0.5 text-xs text-white">Illustrative render</span></Link><div><h3 className="text-5xl">{p.name}</h3><p className="mt-2 text-muted">{p.developer} · {p.area}, {p.city}</p><p className="mt-5 max-w-lg text-lg">{p.description}</p><dl className="mt-6 grid max-w-lg grid-cols-2 gap-x-6 border-t border-line">{[["Starting price", p.from_price ? pkr(p.from_price) : "Not published"], ["Construction", p.progress_pct === null ? "Not reported" : `${p.progress_pct}% on ${p.progress_date}`], ["Estimated completion", p.completion_estimate ?? "Not published"], ["3D model", p.has_3d ? "Demo model" : "Not available"]].map(([k, v]) => <div key={k} className="border-b border-line py-3"><dt className="text-sm text-muted">{k}</dt><dd className="num font-semibold">{v}</dd></div>)}</dl><Link href={`/projects/${p.id}`} className="btn btn-primary mt-7">View project</Link></div></article>)}</div></div></section>}</>;
+}
